@@ -36,11 +36,16 @@ export function createChapterBook(storage, readDay) {
   function patch(id, data) {
     write("lesson:" + id, { ...checkpoint(id), ...data });
   }
+  function retryEntries() {
+    return retryKeys.map((key) => ({ key, record: read("retry:" + key) }));
+  }
+  function pendingReviews() {
+    return retryEntries()
+      .filter((e) => Number.isInteger(e.record?.due))
+      .sort((a, b) => a.record.due - b.record.due || a.key.localeCompare(b.key));
+  }
   function due(day = readDay()) {
-    const entries = retryKeys.map((key) => ({
-      key,
-      record: read("retry:" + key),
-    }));
+    const entries = retryEntries();
     const already = entries.filter((e) => e.record?.reviewed === day).length;
     const ready = entries.filter(
       (e) =>
@@ -70,6 +75,7 @@ export function createChapterBook(storage, readDay) {
       .map((e) => ({
         id: e.key,
         variant: e.record.variant || 0,
+        ...(e.record.supportDay === day && e.record.flags?.length ? { flags: e.record.flags } : {}),
         ...(assignedEntry(e.key)?.choices && Number.isInteger(e.record.choice)
           ? { choice: e.record.choice }
           : {}),
@@ -87,6 +93,14 @@ export function createChapterBook(storage, readDay) {
       (k) => read("retry:" + k)?.reviewed === day,
     ).length;
     return done + due(day).length > 3 ? 3 : 2;
+  }
+  function reviewHelp(key, flag) {
+    const day = readDay();
+    const record = read("retry:" + key);
+    if (!Number.isInteger(record?.due) || record.due > day || record.reviewed === day) return;
+    const flags = record.supportDay === day ? record.flags || [] : [];
+    if (!flags.includes(flag))
+      write("retry:" + key, { ...record, supportDay: day, flags: [...flags, flag] });
   }
   function settle(
     id,
@@ -109,7 +123,9 @@ export function createChapterBook(storage, readDay) {
         return;
       write(key, {
         ...old,
-        due: missed ? day + 1 : null,
+        due: missed || (old.supportDay === day && old.flags?.length) ? day + 1 : null,
+        flags: undefined,
+        supportDay: undefined,
         reviewed: day,
         variant: 1 - variant,
         choice: choice ?? old.choice,
@@ -130,19 +146,32 @@ export function createChapterBook(storage, readDay) {
     }
   }
   function remaining(id) {
-    const passed = checkpoint(id).passed || [];
+    const { passed = [], pending = {} } = checkpoint(id);
     return chapterTalks
       .get(id)
       .turns.filter((t) => !passed.includes(t.key))
-      .map((t) => ({ id: t.key, variant: 0 }));
+      .map((t) => ({ id: t.key, variant: 0, ...(pending[t.key]?.length ? {flags: pending[t.key]} : {}) }));
+  }
+  function chapterHelp(key, flag) {
+    const lesson = chapterTurns.get(key).lesson;
+    const data = checkpoint(lesson);
+    if (data.passed?.includes(key) || data.pending?.[key]?.includes(flag)) return;
+    settle(key, [flag], false);
+    patch(lesson, {
+      pending: { ...data.pending, [key]: [...(data.pending?.[key] || []), flag] },
+    });
   }
   function markTurn(id, flags) {
     const t = chapterTurns.get(id),
       data = checkpoint(t.lesson);
-    settle(id, flags, false);
+    if (data.passed?.includes(id)) return;
+    if (flags.some((flag) => !data.pending?.[id]?.includes(flag))) settle(id, flags, false);
+    const pending = { ...data.pending };
+    delete pending[id];
     const passed = [...new Set([...(data.passed || []), id])];
     patch(t.lesson, {
       passed,
+      pending,
       talk: passed.length === chapterTalks.get(t.lesson).turns.length,
     });
   }
@@ -357,6 +386,9 @@ export function createChapterBook(storage, readDay) {
     patch,
     due,
     reviewMinutes,
+    reviewHelp,
+    pendingReviews,
+    chapterHelp,
     settle,
     remaining,
     markTurn,

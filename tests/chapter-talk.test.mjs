@@ -72,3 +72,32 @@ test("date-based reviews survive refresh, rotate prompts, cap the daily load, an
     false,
   );
 });
+
+test("help in unfinished chapter turns survives a reload and clearing its next-day review", () => {
+  const rows = new Map();
+  const storage = { getItem: (k) => rows.get(k), setItem: (k, v) => rows.set(k, v) };
+  let day = 10;
+  const reload = () => createChapterBook(storage, () => day);
+  const key = "f01.0";
+  const book = reload();
+  book.chapterHelp(key, "hint");
+  book.chapterHelp(key, "hint");
+  assert.deepEqual(reload().remaining("f01")[0].flags, ["hint"]);
+  assert.equal(reload().pendingReviews().length, 1);
+  assert.deepEqual(book.due(), []);
+  day++;
+  assert.equal(book.due()[0].id, key);
+  book.reviewHelp(key, "text");
+  assert.deepEqual(reload().due()[0].flags, ["text"]);
+  book.settle(key, [], true, 1);
+  assert.deepEqual(book.due(), []);
+  day++;
+  assert.equal(reload().due()[0].flags, undefined);
+  book.settle(key, [], true, 0);
+  assert.deepEqual(reload().pendingReviews(), []);
+  const resumed = reload();
+  resumed.markTurn(key, resumed.remaining("f01")[0].flags);
+  day++;
+  assert.deepEqual(book.due(), []);
+  assert.deepEqual(book.checkpoint("f01").pending, {});
+});

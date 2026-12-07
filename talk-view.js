@@ -237,6 +237,7 @@ export function createTalk(ctx) {
     preferredAuto = continuous;
     if (continuous) mic.unlock();
     run = makeRun(scene, items);
+    for (const flag of items?.[0]?.flags || []) run.support.add(flag);
     clearTurn();
     lastTurn = null;
     clip = promptLines();
@@ -365,6 +366,7 @@ export function createTalk(ctx) {
         run.done = run.node === null;
       }
     }
+    for (const flag of run.items?.[run.index]?.flags || []) run.support.add(flag);
     clearTurn();
     clip = [...result.replies];
     if (assignment && (result.repair || assignedEntry(record.id)?.change))
@@ -584,7 +586,7 @@ export function createTalk(ctx) {
       ? `<div class="talk-exit"><b>对方刚才确认了</b><p>${ctx.esc(lastTurn.confirmed.map((l) => l.zh).join(""))}</p>${button("confirm-replay", "再听刚才的确认", false, b)}</div>`
       : "";
     return `<h1>${ctx.esc(trip ? trip.title : partner().title)}</h1>${assignment?.trip ? itinerary(trip, item.stop) : ""}<section class="panel talk-round"><p class="small-label">${idx} · ${partnerRole()}</p><h2>${stop ? ctx.esc(stop.place) : "听完，用日语接话"}</h2>${stop ? '<p class="trip-setting">' + ctx.esc(setting) + "</p>" : assignment ? '<p class="talk-goal">' + ctx.esc(entry().goal) + "</p>" : ""}${invitation}${confirmation}${lastTurn?.skipped && !run.items ? `<p class="talk-last">这句先跳过，情景按「${ctx.esc(lastTurn.model)}」继续。</p>` : lastTurn?.text && !run.items ? `<p class="talk-last">你刚才说　<span lang="ja">${ctx.esc(lastTurn.text)}</span></p>` : ""}
-   <div class="actions">${button("listen", phase === "playing" ? "重新播放" : heard ? "再听问题" : "听对方说", false, b)}${button("line", "看原句和中文", false, (!continuous && b) || showLine)}</div>${promptLine}
+   <div class="actions">${button("listen", phase === "playing" ? "重新播放" : heard ? "再听问题" : "听对方说", false, b)}${button("slow-listen", "慢听这一句", false, b && !continuous)}${button("line", "看原句和中文", false, (!continuous && b) || showLine)}</div>${promptLine}
    <div class="talk-response"><div class="actions">${voiceButtons}</div>
    <p class="reading" role="status" aria-live="polite">${ctx.esc(status || notice || (!voiceAvailable() ? "当前环境无法开麦，可以直接输入日语。" : "也可以切到连续对话，说完停一下就能接着聊。"))}</p>
    ${typed && !b ? `<form data-talk-form><label for="talk-draft">${captured ? "听写结果，可改字" : "你的日语回答"}</label><div class="talk-send"><input id="talk-draft" data-talk-draft lang="ja" maxlength="160" autocomplete="off" value="${ctx.esc(draft)}"><button class="btn primary" data-action="talk-send" type="submit">${confirming ? "确认并接着聊" : "发送给" + partnerRole()}</button></div></form>` : ""}</div>
@@ -725,6 +727,10 @@ export function createTalk(ctx) {
     }
     if (a === "confirm-replay" && lastTurn?.confirmed?.length) {
       void play([...lastTurn.confirmed, ...promptLines()]);
+      return;
+    }
+    if (a === "slow-listen" && !run.done) {
+      void play(promptLines(), true);
       return;
     }
     if (a === "listen") {

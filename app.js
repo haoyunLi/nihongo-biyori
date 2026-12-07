@@ -1,13 +1,15 @@
+import { assignedEntry } from "./trip-encounters.js?v=20";
+import { proposalLines, validProposal } from "./trip-questions.js";
 import { chapterTalks } from "./chapter-talk-data.js?v=20";
-import { createChapterBook } from "./chapter-talk-book.js?v=20";
+import { createChapterBook } from "./chapter-talk-book.js?v=21";
 import { weeklyTrips, tripByChapter, weekURL } from "./weekly-trips.js?v=19";
-import { createTalk, validTalk, talkLink } from "./talk-view.js?v=20";
+import { createTalk, validTalk, talkLink } from "./talk-view.js?v=21";
 import {
   chapterIds,
   chapterOf,
   dailyChapter,
   routeView,
-} from "./chapter-path.js?v=19";
+} from "./chapter-path.js?v=21";
 import {
   createCounter,
   counterLessonBlock,
@@ -274,11 +276,13 @@ function tripSetup(trip) {
 const weekFor = (number) => weeklyTrips.find((t) => String(t.week) === number);
 const reviewTripFor = (id) => id?.startsWith("week-") && weekFor(id.slice(5));
 const afterReview = (id) =>
-  id === "today"
-    ? "#chapters"
-    : reviewTripFor(id)
-      ? weekURL(reviewTripFor(id))
-      : lessonURL(id);
+  id === "notebook"
+    ? "#review/speaking"
+    : id === "today"
+      ? "#chapters"
+      : reviewTripFor(id)
+        ? weekURL(reviewTripFor(id))
+        : lessonURL(id);
 function chapterTalkSetup(id, review) {
   const l = lessonById.get(id),
     plan = chapterTalks.get(id);
@@ -297,16 +301,15 @@ function chapterTalkSetup(id, review) {
       : plan.intro,
     returnURL,
     returnLabel: review
-      ? id === "today"
-        ? "回每日章节"
-        : reviewTripFor(id)
-          ? "继续这趟小旅行"
-          : "继续今天的章节"
+      ? id === "notebook"
+        ? "回开口待练"
+        : id === "today"
+          ? "回每日章节"
+          : reviewTripFor(id)
+            ? "继续这趟小旅行"
+            : "继续今天的章节"
       : "回到章节进度",
-    help: (key, flag) => {
-      if (!review && flag === "unclear")
-        chapterBook.settle(key, ["unclear"], false);
-    },
+    help: review ? chapterBook.reviewHelp : chapterBook.chapterHelp,
     result: (r, variant) => {
       if (review)
         chapterBook.settle(
@@ -882,7 +885,7 @@ function readerStage(l) {
       const progress = chapterBook.tripState(l.id),
         cp = chapterBook.checkpoint(l.id);
       finishChapter(l.id);
-      return `<div class="panel"><p class="small-label">${progress.complete ? "✓ 已走完本周小旅行" : "每周实战 · 约 " + trip.minutes + " 分钟"}</p><h2>${esc(trip.title)}</h2><p>${esc(progress.complete ? progress.trip.finish : progress.trip.intro)}</p><div class="actions">${progress.complete && !cp.quiz && !state.done.includes(l.id) ? '<a class="btn primary" href="' + lessonURL(l.id, l.steps.length + 1) + '">做随堂练习，完成本章</a>' : progress.complete ? '<a class="btn primary" href="#chapters">回每日章节</a>' : ""}<a class="${progress.complete ? "tool" : "btn primary"}" href="${weekURL(trip)}">${progress.complete ? "看实战回顾" : "进入小旅行 · 剩 " + progress.items.length + " 轮"}</a></div></div>`;
+      return `<div class="panel"><p class="small-label">${progress.complete ? "✓ 已走完本周小旅行" : "每周实战 · 约 " + trip.minutes + " 分钟"}</p><h2>${esc(progress.trip.title)}</h2><p>${esc(progress.complete ? progress.trip.finish : progress.trip.intro)}</p><div class="actions">${progress.complete && !cp.quiz && !state.done.includes(l.id) ? '<a class="btn primary" href="' + lessonURL(l.id, l.steps.length + 1) + '">做随堂练习，完成本章</a>' : progress.complete ? '<a class="btn primary" href="#chapters">回每日章节</a>' : ""}<a class="${progress.complete ? "tool" : "btn primary"}" href="${weekURL(trip)}">${progress.complete ? "看实战回顾" : "进入小旅行 · 剩 " + progress.items.length + " 轮"}</a></div></div>`;
     }
     const plan = chapterTalks.get(l.id),
       cp = chapterBook.checkpoint(l.id),
@@ -949,13 +952,6 @@ function readerStage(l) {
       part.examples
         .map((item, e) => row(item, l.id + ".s" + n + "." + e))
         .join("");
-    const sample = part.examples.at(-1);
-    if (sample)
-      content =
-        `<details class="chapter-recall"><summary>遮字自测 · 用日语说一遍</summary><p>试着说「${esc(sample.zh)}」。</p><details><summary>核对说法</summary><p lang="ja">${esc(sample.jp)} ${soundButton(sample.jp, "听本小节参考说法", sample.kana)}</p><p class="reading">${esc(sample.kana)}</p></details></details>` +
-        '<div class="chapter-instruction">' +
-        content +
-        "</div>";
     content += counterLessonBlock(l.id, n, soundButton);
     if (part.examples.some((x) => x.source))
       content +=
@@ -963,6 +959,11 @@ function readerStage(l) {
     if (l.id === "f01") {
       if (n === 1 || n === 2) content += vowelDemo();
       if (n === l.steps.length - 1) content += moraDemo();
+    }
+    const sample = part.examples.at(-1);
+    if (sample) {
+      content = '<div class="chapter-instruction">' + content + '</div>' +
+        `<details class="chapter-recall"><summary>学完试一试 · 遮字说日语</summary><p>试着说「${esc(sample.zh)}」。</p><details><summary>核对说法</summary><p lang="ja">${esc(sample.jp)} ${soundButton(sample.jp, "听本小节参考说法", sample.kana)}</p><p class="reading">${esc(sample.kana)}</p></details></details>`;
     }
   } else {
     const dialogue = l.dialogue
@@ -1403,18 +1404,38 @@ function pager(count) {
         (session.reviewIndex === count - 1 ? "disabled" : "") +
         ">下一张</button></div>";
 }
+function speakingPanel(pending) {
+  if (!pending.length) return '<section class="panel empty"><h2>目前没有待复练的口语句子</h2><p>章末接话和每周实战中卡住、看过提示或跳过的句子，会在这里按天安排。</p><a class="text-link" href="#chapters">回每日章节</a></section>';
+  const day = localDay();
+  const ready = new Set(chapterBook.due(day).map(t => t.id));
+  return '<section class="panel"><h2>下次开口练什么</h2>' +
+    (ready.size ? `<p><a class="btn primary" href="#practice/chapter-review/notebook">开始今日复练 · ${ready.size} 句</a></p>` : '') +
+    '<ul class="talk-misses">' + pending.map(({ key, record }) => {
+      const t = assignedEntry(key), choice = t.choices?.[record.choice];
+      const target = validProposal(record.proposal)
+        ? proposalLines(record.proposal).model
+        : (t.answers?.[record.choice] || t).model;
+      const trip = tripByChapter.get(record.trip);
+      const when = ready.has(key) ? "今天复练" : record.due <= day ? "后续学习日" : record.due === day + 1 ? "明天复练" : "稍后复练";
+      const task = validProposal(record.proposal) ? target.zh : choice?.ending || t.goal;
+      const time = validProposal(record.meeting) ? proposalLines(record.meeting).label + " · " : "";
+      return `<li><small>${trip ? "第 " + trip.week + " 周实战" : "第 " + chapterOf(t.lesson) + " 章"} · ${when}</small><p>${esc(time + task)}</p><details><summary>看一句参考说法</summary>${spokenModel(target)}</details></li>`;
+    }).join('') + '</ul></section>';
+}
 function reviewView() {
+  const pending = chapterBook.pendingReviews();
   return (
-    '<div class="inner narrow"><h1>复习手帖</h1><p class="lead">收藏的表达和曾经答错的题都收在这里。学习记录保存在当前浏览器。</p><p class="meta">课程进度 ' +
+    '<div class="inner narrow"><h1>复习手帖</h1><p class="lead">在这里复习收藏的表达、答错的题和开口时卡住的句子。学习记录保存在当前浏览器。</p><p class="meta">课程进度 ' +
     state.done.filter((id) => lessonById.has(id)).length +
     " / " +
     lessons.length +
     "</p>" +
-    (session.reviewTab === "mistakes" ? "" : practice.entry()) +
+    (session.reviewTab === "saved" ? practice.entry() : "") +
     '<div class="toolbar review-tabs">' +
     [
       ["saved", "收藏表达", state.saved.filter((k) => examples.has(k)).length],
       ["mistakes", "错题本", state.mistakes.filter(validMistake).length],
+      ["speaking", "开口待练", pending.length],
     ]
       .map(
         ([k, label, count]) =>
@@ -1432,7 +1453,7 @@ function reviewView() {
       )
       .join("") +
     '</div><div id="review-panel">' +
-    reviewPanel() +
+    (session.reviewTab === "speaking" ? speakingPanel(pending) : reviewPanel()) +
     "</div></div>"
   );
 }
@@ -1495,8 +1516,8 @@ function go() {
   mic.close();
   const [raw, arg, num, script] = location.hash.slice(1).split("/");
   route = raw || "home";
-  if (route === "review" && arg === "mistakes") {
-    session.reviewTab = "mistakes";
+  if (route === "review" && ["saved", "mistakes", "speaking"].includes(arg)) {
+    session.reviewTab = arg;
     session.reviewAnswer = null;
     session.reviewIndex = 0;
     session.mistakeFilter = "";
@@ -1511,7 +1532,7 @@ function go() {
       trip ||
       (arg === "chapter-talk" && lessonById.has(num)) ||
       (arg === "chapter-review" &&
-        (num === "today" || lessonById.has(num) || reviewTripFor(num))),
+        (num === "today" || num === "notebook" || lessonById.has(num) || reviewTripFor(num))),
     );
   if (trip) {
     if (chapterBook.due().length) {
@@ -1882,7 +1903,7 @@ main.addEventListener("click", (e) => {
       markAnswer(Number(button.dataset.index), false);
       break;
     case "chapter-replay":
-      chapterBook.patch(currentLesson.id, { passed: [], talk: false });
+      chapterBook.patch(currentLesson.id, { passed: [], pending: {}, talk: false });
       location.hash = assignedURL(currentLesson.id);
       break;
     case "advance":
@@ -1943,13 +1964,8 @@ main.addEventListener("click", (e) => {
       break;
     }
     case "review-tab":
-      Object.assign(session, {
-        reviewTab: button.dataset.type,
-        reviewIndex: 0,
-        flipped: false,
-        reviewAnswer: null,
-      });
-      rerenderReview();
+      session.flipped = false;
+      location.hash = "#review/" + button.dataset.type;
       break;
     case "page":
       session.reviewIndex += Number(button.dataset.offset);
@@ -2008,6 +2024,7 @@ function refreshChapterDay() {
             chapterBook.due().length,
             chapterBook.tripState,
           );
+  if (route === "review" && session.reviewTab === "speaking") rerenderReview();
   if (route === "lesson" && currentLesson && chapterBook.due().length)
     location.replace(assignedURL(currentLesson.id, true));
 }

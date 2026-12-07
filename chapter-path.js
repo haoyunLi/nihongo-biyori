@@ -75,7 +75,8 @@ export function routeView(ctx, state, day, due = 0, tripState) {
       )
       .join("")}</div>`;
 }
-function tripCard(t, progress) {
-  const state = progress?.(t.chapter);
+function tripCard(base, progress) {
+  const state = progress?.(base.chapter);
+  const t = state?.trip || base;
   return `<a class="trip-card" href="${weekURL(t)}"><span><small>第 ${t.week} 周实战 · 已计入第 ${t.week * 7} 章</small><strong>${t.title}</strong><span>${t.stops.map((s) => s.place).join(" → ")}</span></span><b>${state?.complete ? "查看回顾" : state?.records.length ? "继续行程" : "进入行程"} →</b></a>`;
 }
