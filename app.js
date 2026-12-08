@@ -24,7 +24,7 @@ import {
   activityTitles,
   createListening,
 } from "./listening-activities.js?v=10";
-import { createRecorder, recordingButton } from "./recording.js?v=20";
+import { createRecorder, recordingButton } from "./recording.js?v=23";
 import { contrastById } from "./contrast-data.js";
 import {
   contrastView,

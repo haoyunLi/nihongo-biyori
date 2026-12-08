@@ -337,6 +337,7 @@ export function compareAlignment(ref, take, slow = false) {
   return {
     status: "measured",
     units,
+    flagged: suspects,
     target: suspects[0] ?? null,
     tempo,
     single: units.length === 1,

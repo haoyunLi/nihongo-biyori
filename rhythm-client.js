@@ -51,7 +51,7 @@ export function createTimingSession(target) {
   }
   function run(id, ref, take, slow, part) {
     if (!worker) {
-      worker = new Worker(new URL("./rhythm-worker.js?v=20", import.meta.url), {
+      worker = new Worker(new URL("./rhythm-worker.js?v=23", import.meta.url), {
         type: "module",
       });
       worker.onmessage = ({ data }) => {

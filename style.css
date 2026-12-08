@@ -1775,54 +1775,105 @@ footer > div {
   background: #e7eee4;
 }
 .record-panel {
-  background: var(--paper);
+  --record-pad: clamp(16px, 3vw, 28px);
   color: var(--ink);
-  border: 1px solid #9e9280;
-  border-radius: 8px;
-  width: min(520px, calc(100vw - 28px));
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  width: min(560px, calc(100vw - 32px));
   max-height: calc(100dvh - 32px);
   overflow: auto;
-  --record-pad: clamp(18px, 3.5vw, 30px);
+  overscroll-behavior: contain;
   padding: var(--record-pad);
-  scroll-padding: 74px 0 12px;
-  box-shadow: 0 12px 45px #23221830;
+  scroll-padding: 76px 0 16px;
+  box-shadow: 0 12px 40px #28292326;
 }
 .record-panel::backdrop {
-  background: #28292080;
+  background: #28292380;
+}
+.record-panel .record-header {
+  position: sticky;
+  top: calc(0px - var(--record-pad));
+  z-index: 1;
+  margin: calc(0px - var(--record-pad)) calc(0px - var(--record-pad)) 0;
+  padding: 8px var(--record-pad);
+  background: var(--paper);
+  border-bottom: 1px solid var(--rule);
 }
 .record-header h2 {
-  font-size: clamp(23px, 3vw, 31px);
+  font-size: clamp(22px, 3vw, 28px);
 }
+.record-panel button,
+.record-panel select,
+.record-panel summary {
+  min-height: 44px;
+}
+.record-header .tool,
+.record-panel .take-controls .tool,
+.record-panel .rhythm-retry {
+  color: var(--muted);
+  border: 0;
+  padding: 8px 4px;
+  background: transparent;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-color: var(--line);
+}
+.record-header .tool { min-width: 44px; }
 .record-panel .reference-line {
-  border-left: 3px solid var(--red);
-  background: #eee7db80;
-  margin: 16px 0;
-  padding: 10px 14px;
+  border-inline-start: var(--bookmark);
+  margin: 16px 0 8px;
+  padding-inline-start: 12px;
   overflow-wrap: anywhere;
 }
 .record-panel .reference-line strong {
-  font-size: clamp(25px, 3vw, 34px);
+  font-size: clamp(26px, 4vw, 34px);
+}
+.record-panel .reference-line p:empty,
+.record-panel [data-hint]:empty,
+.rhythm-feedback .beat-advice:empty,
+.rhythm-feedback .rhythm-estimate:empty {
+  display: none;
+}
+.record-panel [data-record-zh],
+.record-panel [data-record-tip] {
+  font-size: 15px;
+}
+.record-panel[data-has-take] [data-record-tip] {
+  display: none;
 }
 .record-panel .actions {
-  margin: 13px 0;
+  margin: 12px 0;
+  gap: 4px 12px;
 }
 .record-panel .take-controls {
-  padding-top: 12px;
-  border-top: 1px solid var(--line);
+  margin: 8px 0;
+  border-top: 1px solid var(--rule);
 }
-.record-panel button {
-  color: var(--ink);
+.record-panel .record-status {
+  font-size: 14px;
+  margin: 8px 0;
+  color: var(--muted);
+  font-weight: 400;
 }
-.record-panel .primary {
-  color: #fff;
-}
-.record-time {
+.record-panel .record-time {
   font-variant-numeric: tabular-nums;
-  color: var(--red);
+  color: var(--red-deep);
 }
 .record-note {
   font-size: 13px;
-  margin-top: 8px;
+  margin-top: 12px;
+}
+@media (max-width: 560px) {
+  .record-panel {
+    width: 100%;
+    max-width: 100%;
+    margin: auto 0 0;
+    border-radius: 12px 12px 0 0;
+    max-height: calc(100dvh - max(12px, env(safe-area-inset-top)));
+    padding-bottom: max(16px, env(safe-area-inset-bottom));
+  }
+  .record-start .primary { flex: 1 1 45%; }
 }
 @media (max-width: 650px) {
   .contrast-words {
@@ -1881,211 +1932,146 @@ footer > div {
   display: none;
 }
 .rhythm-feedback {
-  border-top: 2px solid #58715c;
-  margin: 16px 0;
-  padding: 14px 14px 12px;
-  background: #edf0e8;
-  border-radius: 3px;
+  margin: 12px 0 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--rule);
   overflow-wrap: anywhere;
 }
 .rhythm-feedback h3 {
-  font-size: 19px;
-  line-height: 1.45;
-  margin: 0 0 6px;
+  margin: 0 0 8px;
+  font-size: 22px;
 }
-.rhythm-feedback p {
-  margin: 6px 0;
-}
+.rhythm-feedback p { margin: 6px 0; }
 .rhythm-feedback .rhythm-estimate,
-.rhythm-feedback details {
+.rhythm-feedback details,
+.review-fold {
   font-size: 14px;
+  color: var(--muted);
 }
-.rhythm-feedback summary {
-  cursor: pointer;
-  padding: 7px 0;
-}
+.record-panel summary { padding-block: 10px; }
 .rhythm-feedback table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 13px;
+  font-size: 14px;
   font-variant-numeric: tabular-nums;
 }
 .rhythm-feedback th,
 .rhythm-feedback td {
-  border-bottom: 1px solid var(--line);
-  padding: 5px 3px;
-  text-align: left;
+  border-bottom: 1px solid var(--rule);
+  padding: 4px;
+  text-align: start;
 }
-.rhythm-focus {
-  background: #f6e2cc;
-}
-.rhythm-change {
-  border-left: 3px solid #58715c;
-  padding-left: 9px;
-}
-.rhythm-retry {
-  margin-top: 8px;
-}
-
-.beat-listen {
-  background: transparent;
-  color: inherit;
-  border: 0;
-  padding: 3px 0;
-  text-align: left;
-  font: inherit;
-  cursor: pointer;
-}
-.rhythm-feedback h3 .beat-listen {
-  display: inline-flex;
-  align-items: baseline;
+.beat-choices {
+  display: flex;
   flex-wrap: wrap;
-  gap: 4px 9px;
+  gap: 8px;
+  margin: 8px 0 12px;
 }
-.beat-listen-action {
-  font-size: 13px;
+.beat-listen {
+  padding: 4px;
+  border: 0;
+  color: var(--ink);
+  background: transparent;
+  font: inherit;
+  text-align: start;
 }
-.beat-listen-action,
+.beat-choices .beat-listen {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  font-weight: 600;
+}
+.beat-choices .beat-listen span { font-size: 14px; }
+.beat-choices [aria-pressed="true"] {
+  color: var(--red-deep);
+  border-color: var(--red);
+  box-shadow: inset 3px 0 var(--red);
+  background: #f4e9dd;
+}
 .rhythm-feedback th .beat-listen {
-  color: #315b49;
+  color: var(--red-deep);
   text-decoration: underline;
-  text-underline-offset: 3px;
+  text-underline-offset: 4px;
+}
+.rhythm-focus { background: var(--light); }
+.rhythm-change,
+.part-comparison {
+  border-inline-start: 2px solid var(--sage);
+  padding-inline-start: 8px;
 }
 .beat-excerpt {
-  background: var(--paper);
-  border: 1px solid #b8c4b5;
-  border-radius: 6px;
-  padding: 12px;
-  margin: 12px 0 5px;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  padding: 12px 16px;
+  margin: 12px 0 0;
+  background: #fffaf1;
 }
 .excerpt-heading,
-.excerpt-transport,
-.excerpt-settings {
+.excerpt-settings,
+.excerpt-transport {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px 12px;
+  gap: 4px 12px;
 }
-.excerpt-heading {
-  justify-content: space-between;
-}
+.excerpt-heading { justify-content: space-between; }
 .excerpt-heading span,
 .excerpt-settings label,
 .excerpt-order,
 .excerpt-hint,
-.excerpt-error {
-  font-size: 13px;
-}
+.excerpt-error,
+.part-status,
+.part-comparison { font-size: 14px; }
+.excerpt-heading span,
+.excerpt-order { color: var(--muted); }
 .beat-excerpt .excerpt-kana {
-  margin: 6px 0 10px;
-  color: #3a4941;
-  font-size: clamp(16px, 4.5vw, 20px);
-  line-height: 1.7;
+  margin: 4px 0;
+  font-size: clamp(22px, 4vw, 28px);
+  line-height: 1.6;
 }
 .excerpt-kana > span,
-.excerpt-kana > mark {
-  display: inline-block;
-  white-space: nowrap;
-}
+.excerpt-kana > mark { display: inline-block; }
 .excerpt-kana mark {
-  padding: 2px 4px;
-  background: #f5dfbd;
-  border-bottom: 2px solid #ac6141;
-  color: #492b20;
-  border-radius: 2px;
-  font-weight: 700;
+  padding: 0 4px;
+  border-bottom: 2px solid var(--red);
+  background: #f4e9dd;
+  color: var(--red-deep);
 }
-.excerpt-settings {
-  align-items: flex-end;
-}
-.excerpt-settings label {
-  display: grid;
-  gap: 3px;
-}
+.beat-excerpt[data-sounding] mark { border-color: currentColor; color: var(--ink); }
+.excerpt-settings { align-items: flex-end; gap: 4px 8px; }
+.excerpt-settings label { display: grid; color: var(--muted); font-size: 13px; }
 .excerpt-settings select {
   font: inherit;
   color: var(--ink);
   background: var(--paper);
-  border: 1px solid #aca697;
+  border: 1px solid var(--line);
   border-radius: 4px;
-  min-height: 34px;
-  padding: 3px 5px;
+  padding-inline: 4px;
 }
 .excerpt-settings .excerpt-loop {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  min-height: 34px;
+  min-height: 44px;
   cursor: pointer;
 }
-.excerpt-loop input {
-  accent-color: #345d4b;
-}
-.excerpt-transport {
-  margin-top: 10px;
-}
-.beat-excerpt [data-excerpt-play] {
-  color: white;
-  background: #345d4b;
-  border-color: #345d4b;
-}
-.excerpt-order span {
-  border-bottom: 2px solid transparent;
-}
+.excerpt-loop input { accent-color: var(--red); }
+.excerpt-transport { margin: 12px 0; gap: 8px; }
+.excerpt-transport button { flex: 1 1 auto; }
+.excerpt-order span { border-bottom: 2px solid transparent; }
 .beat-excerpt[data-phase="reference"] [data-voice="reference"],
 .beat-excerpt[data-phase="previous"] [data-voice="previous"],
 .beat-excerpt[data-phase="take"] [data-voice="take"] {
-  color: #25533e;
-  font-weight: 700;
+  color: var(--red-deep);
+  font-weight: 600;
   border-color: currentColor;
 }
-
-.record-panel .record-header {
-  position: sticky;
-  top: calc(0px - var(--record-pad));
-  z-index: 1;
-  margin: calc(0px - var(--record-pad)) calc(0px - var(--record-pad)) 0;
-  padding: var(--record-pad) var(--record-pad) 8px;
-  background: var(--paper);
-  border-bottom: 1px solid var(--line);
-}
-@media (max-width: 480px) {
-  .excerpt-settings {
-    column-gap: 6px;
-  }
-}
-.record-status:empty {
-  display: none;
-}
-.beat-excerpt .rhythm-retry {
-  margin-top: 0;
-}
-.beat-excerpt .excerpt-order {
-  margin-bottom: 9px;
-}
-.beat-excerpt[data-sounding] .excerpt-kana mark {
-  outline: 2px solid #915c37;
-}
-.beat-excerpt .part-status,
-.beat-excerpt .part-comparison {
-  margin: 8px 0 0;
-  font-size: 14px;
-}
-.part-comparison {
-  padding-left: 9px;
-  border-left: 2px solid #638373;
-}
-.beat-excerpt button:disabled {
-  opacity: 0.6;
-  cursor: default;
-}
-
-.rhythm-feedback .whole-feedback-label {
-  margin: 0 0 3px;
-  color: #4a6252;
-  font-size: 13px;
-}
-
+.record-status:empty { display: none; }
+.review-fold { border-block-start: 1px solid var(--rule); }
+.review-fold .beat-bookmark { margin: 0; padding: 0 0 8px; border: 0; }
 .beat-bookmark,
 .listen-helper {
   border-top: 1px solid var(--line);

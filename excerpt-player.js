@@ -9,21 +9,22 @@ export function createExcerptPlayer(
   retryButton,
   onSelect,
 ) {
-  host.innerHTML = `<div class="excerpt-heading"><strong>片段对照</strong><span data-range></span></div>
+  host.innerHTML = `<div class="excerpt-heading"><strong>选中的片段</strong><span data-range></span></div>
     <p class="excerpt-kana" lang="ja" data-kana></p>
     <p class="excerpt-hint" data-hint hidden></p>
     <div class="excerpt-order"><span data-voice="reference">示范</span> → <span data-middle hidden><span data-voice="previous">上一遍</span> → </span><span data-voice="take">我的录音</span></div>
+    <div class="excerpt-transport"><button class="tool" type="button" data-excerpt-play>听片段对比</button><button class="btn primary" type="button" data-rec="capture-part">只重读这段</button></div>
     <div class="excerpt-settings">
-      <label>范围<select data-scope><option value="context">带前后各两拍</option><option value="beat">只听选中拍</option></select></label>
-      <label>速度<select data-rate><option value="1">原速 1×</option><option value=".75">慢放 0.75×</option></select></label>
-      <label class="excerpt-loop"><input type="checkbox" data-loop>循环</label>
+      <label>试听范围<select data-scope><option value="context">前后各带两拍</option><option value="beat">只听选中拍</option></select></label>
+      <label>播放速度<select data-rate><option value="1">原速 1×</option><option value=".75">慢放 0.75×</option></select></label>
+      <label class="excerpt-loop"><input type="checkbox" data-loop>循环听</label>
     </div>
-    <div class="excerpt-transport"><button class="tool" type="button" data-excerpt-play>播放片段</button><button class="tool" type="button" data-rec="capture-part">只重读这段</button></div>
     <p class="part-status" role="status" data-part-status hidden></p><span class="record-time" aria-hidden="true" data-part-time></span><p class="part-comparison" data-part-comparison hidden></p>
     <p class="excerpt-error" role="status" data-error hidden></p>`;
   host.setAttribute("aria-label", "片段对照");
   host.setAttribute("aria-live", "off");
   const el = (selector) => host.querySelector(selector);
+  host.after(retryButton);
   const scope = el("[data-scope]"),
     rate = el("[data-rate]"),
     loop = el("[data-loop]");
@@ -71,7 +72,7 @@ export function createExcerptPlayer(
     active = false;
     clearInterval(timer);
     audio?.pause();
-    button.textContent = attempts.length ? "连听三遍" : "播放片段";
+    button.textContent = attempts.length ? "连听三遍" : "听片段对比";
     showPhase();
   }
   function discard() {
@@ -135,7 +136,7 @@ export function createExcerptPlayer(
     el('[data-voice="take"]').textContent = attempts.length
       ? "这一遍"
       : "我的录音";
-    button.textContent = attempts.length ? "连听三遍" : "播放片段";
+    button.textContent = attempts.length ? "连听三遍" : "听片段对比";
     comparison.hidden = !attempts.length;
     if (!attempts.length) return;
     const focus = units[selected],
@@ -213,13 +214,12 @@ export function createExcerptPlayer(
     if (!next) return false;
     discard();
     selected = index;
-    onSelect?.(units[index].first);
+    onSelect?.(index);
     range = next;
     key = range.from + "-" + range.to;
     showAttempts();
     error.hidden = true;
     host.hidden = false;
-    el(".excerpt-transport").append(retryButton);
     retryButton.textContent = "回到整句重读";
     const first = units[range.from],
       last = units[range.to];
@@ -265,7 +265,7 @@ export function createExcerptPlayer(
       if (index !== selected && !display(index)) return;
       if (selected === null) return;
       if (autoplay) play();
-      if (focus) button.focus();
+      if (focus) button.focus({ preventScroll: true });
     },
     selection,
     captureState,

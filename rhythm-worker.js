@@ -3,7 +3,7 @@ import {
   measure,
   compareAlignment,
   comparePart,
-} from "./rhythm-align.js?v=8";
+} from "./rhythm-align.js?v=23";
 
 async function asset(name, format) {
   const r = await fetch(new URL("./assets/timing/" + name, import.meta.url));

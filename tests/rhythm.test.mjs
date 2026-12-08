@@ -97,6 +97,8 @@ test("site reference and independently varied long vowel produce directional fee
     const current = measure(sample(tag), groups, model);
     const result = compareAlignment(reference, current);
     assert.equal(result.status, "measured");
+    assert.ok(result.flagged.includes(result.target));
+    assert.ok(result.flagged.every((i) => result.units[i].reliable));
     assert.deepEqual(result.units[result.target].labels, ["ビ", "ー"]);
     assert.equal(Math.sign(result.units[result.target].ratio - 1), direction);
   }

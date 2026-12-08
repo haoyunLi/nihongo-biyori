@@ -7,9 +7,9 @@ import {
   updateBook,
 } from "./recall.js?v=20";
 import { moraLabels } from "./mora-groups.js";
-import { createTimingSession } from "./rhythm-client.js?v=20";
-import { renderFeedback } from "./rhythm-feedback.js?v=8";
-import { createExcerptPlayer } from "./excerpt-player.js?v=10";
+import { createTimingSession } from "./rhythm-client.js?v=23";
+import { renderFeedback } from "./rhythm-feedback.js?v=23";
+import { createExcerptPlayer } from "./excerpt-player.js?v=23";
 
 // Only a user gesture inside the open panel starts microphone capture.
 const micIcon =
@@ -82,6 +82,7 @@ export function createRecorder({
       state !== "idle" ||
       !reviewChoices.length ||
       (target?.blind === "yes" && !clip);
+    el("[data-review-fold]").hidden = box.hidden;
     if (box.hidden) return;
     const card = rhythmCard(reviewChoices[select.selectedIndex]);
     const saved = card && readBook().history[card.id]?.due === localDay() + 1;
@@ -148,10 +149,16 @@ export function createRecorder({
     const busy = state !== "idle";
     const blind = target?.blind === "yes" && !clip;
     el('[data-rec="blind-reveal"]').hidden = !blind || busy;
-    el('[data-rec="reference"]').hidden = blind;
+    const reference = el('[data-rec="reference"]');
+    const referenceGroup = el(clip && !busy ? ".take-controls" : "[data-capture-tools]");
+    if (reference.parentElement !== referenceGroup) referenceGroup.append(reference);
+    reference.hidden = blind;
     el("[data-record-kana]").hidden = blind;
     el("[data-record-tip]").hidden = blind;
-    el("[data-review-beats]").hidden = busy || !reviewChoices.length || blind;
+    reviewPicker();
+    el(".take-controls").hidden = !clip || busy;
+    panel.toggleAttribute("data-has-take", Boolean(clip));
+    el("[data-capture-tools]").hidden = Boolean(clip) && (state === "idle" || partCapture !== null);
     const partBusy = Boolean(partCapture && busy);
     el("[data-rhythm]").hidden = (busy && !partBusy) || !clip;
     excerpt?.captureState(state, partCapture, supported());
@@ -169,6 +176,7 @@ export function createRecorder({
     el('[data-rec="capture"]').disabled =
       !supported() || partBusy || state === "request" || state === "finishing";
     el('[data-rec="retry-rhythm"]').disabled = busy || !supported();
+    for (const beat of panel.querySelectorAll("[data-beat]")) beat.disabled = busy;
     el('[data-rec="previous"]').hidden = !previousClip;
     for (const key of ["reference", "mine", "both", "previous"]) {
       const b = el(`[data-rec="${key}"]`);
@@ -194,8 +202,7 @@ export function createRecorder({
   function clearFeedback() {
     excerpt?.destroy();
     excerpt = null;
-    // The same retry control sits beside the active excerpt or below a
-    // general result. Keep it when replacing the previous attempt's DOM.
+    // Keep the shared whole-sentence retry button when replacing its result.
     el("[data-rhythm]").append(el('[data-rec="retry-rhythm"]'));
     el("[data-feedback]").replaceChildren();
   }
@@ -239,12 +246,13 @@ export function createRecorder({
     panel.setAttribute("aria-labelledby", "record-heading");
     panel.innerHTML = `<div class="record-header"><h2 id="record-heading">跟读录音对照</h2><button type="button" class="tool" data-rec="close">关闭</button></div>
       <div class="reference-line"><strong lang="ja" data-record-jp></strong><p class="reading" lang="ja" data-record-kana></p><p data-record-zh></p></div>
-      <p data-record-tip></p><div class="actions"><button class="tool" data-rec="reference" data-idle="听示范">听示范</button><button class="btn primary" data-rec="capture">开始录音</button><span class="record-time" aria-hidden="true" data-record-time></span><button class="tool" type="button" data-rec="blind-reveal" hidden>我已自己读过，显示示范</button></div>
-      <div class="actions take-controls"><button class="tool" data-rec="mine" data-idle="听自己的录音">听自己的录音</button><button class="tool" data-rec="both" data-idle="依次听示范和自己">依次听示范和自己</button><button class="tool" data-rec="previous" data-idle="听上一遍" hidden>听上一遍</button></div>
+      <p data-record-tip></p>
+      <div class="actions record-start" data-capture-tools><button class="btn primary" data-rec="capture">开始录音</button><button class="tool" data-rec="reference" data-idle="听示范">听示范</button><span class="record-time" aria-hidden="true" data-record-time></span><button class="tool" type="button" data-rec="blind-reveal" hidden>我已自己读过，显示示范</button></div>
       <p class="record-status" role="status" data-record-status></p>
-      <section class="rhythm-feedback" aria-label="跟读节奏反馈" data-rhythm hidden><div data-feedback aria-live="polite"></div><button class="tool rhythm-retry" type="button" data-rec="retry-rhythm" hidden>按提示重读</button></section>
-      <div class="beat-bookmark" data-review-beats hidden><label>复习哪一拍 <select data-review-select></select></label><button type="button" class="tool" data-rec="save-beat">明天再练这拍</button><span role="status" data-review-saved></span></div>
-      <p class="record-note">每遍最多 15 秒。录音和节奏分析只在本机进行，关闭窗口即清除。整句与各个选区分别保留最近两遍。</p>`;
+      <section class="rhythm-feedback" aria-label="跟读节奏反馈" data-rhythm hidden><div data-feedback aria-live="polite"></div><button class="tool rhythm-retry" type="button" data-rec="retry-rhythm" hidden>再读整句</button></section>
+      <div class="actions take-controls" hidden><button class="tool" data-rec="both" data-idle="连听示范和整句">连听示范和整句</button><button class="tool" data-rec="mine" data-idle="听这遍整句">听这遍整句</button><button class="tool" data-rec="previous" data-idle="听上一遍整句" hidden>听上一遍整句</button></div>
+      <details class="review-fold" data-review-fold hidden><summary>把一拍加入明天的复习</summary><div class="beat-bookmark" data-review-beats hidden><label>复习哪一拍 <select data-review-select></select></label><button type="button" class="tool" data-rec="save-beat">明天再练这拍</button><span role="status" data-review-saved></span></div></details>
+      <p class="record-note">每遍最多 15 秒。录音在本机处理，整句和每个片段各留最近两遍，关闭后清除。</p>`;
     document.body.append(panel);
     el("[data-review-select]").onchange = () => {
       el("[data-review-saved]").textContent = "";
@@ -298,6 +306,7 @@ export function createRecorder({
     trigger = button;
     target = { ...button.dataset };
     reviewChoices = [];
+    el("[data-review-fold]").open = false;
     el("[data-review-saved]").textContent = "";
     void loadReviewChoices(target);
     timing = createTimingSession(target);
@@ -318,11 +327,12 @@ export function createRecorder({
     el("[data-record-time]").textContent = "";
     sayStatus(
       supported()
-        ? "准备好后点「开始录音」。"
+        ? ""
         : "当前环境无法使用麦克风。可继续听示范，或在支持录音的浏览器中打开本页。",
     );
     controls();
     panel.showModal();
+    panel.scrollTop = 0;
   }
   async function analyze(blob, slowMode) {
     const round = ++analysisRound;
@@ -336,10 +346,10 @@ export function createRecorder({
     const measured = await timing.analyze(blob, slowMode);
     if (round !== analysisRound || !target) return;
     result = measured;
-    const host = renderFeedback(feedback, result, previousResult);
-    if (host && timing.samples) {
+    const view = renderFeedback(feedback, result, previousResult);
+    if (view && timing.samples) {
       excerpt = createExcerptPlayer(
-        host,
+        view.excerpt,
         result.units,
         timing.samples,
         excerptPreferences,
@@ -349,7 +359,10 @@ export function createRecorder({
           sayStatus("");
         },
         retry,
-        syncBeat,
+        (index) => {
+          view.selectBeat(index);
+          syncBeat(result.units[index].first);
+        },
       );
       const practiced =
         target.focusFirst !== "" && target.focusFirst !== undefined
@@ -370,6 +383,12 @@ export function createRecorder({
         ? "按提示重读"
         : "再读一遍";
     controls();
+    if (panel.open && state === "idle" && !listening) {
+      const first = feedback.querySelector(".beat-choices [aria-pressed=true]") || feedback.querySelector("h3");
+      if (!first.matches("button")) first.tabIndex = -1;
+      first.focus({ preventScroll: true });
+      first.scrollIntoView({ block: "nearest", behavior: "instant" });
+    }
   }
   async function finishPart(blob, part, ticket) {
     state = "analyzing-part";
@@ -428,9 +447,18 @@ export function createRecorder({
     const slowMode = slow();
     state = "request";
     controls();
+    if (!part && clip)
+      el('[data-rec="capture"]').scrollIntoView({ block: "nearest", behavior: "instant" });
     sayStatus(part ? "" : "请在浏览器提示中选择麦克风权限。");
     try {
-      const media = await navigator.mediaDevices.getUserMedia({ audio: true });
+      // Speech-call processing can shorten sustained vowels in the timing analysis.
+      const media = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: false,
+          noiseSuppression: false,
+          autoGainControl: false,
+        },
+      });
       if (ticket !== launch) {
         media.getTracks().forEach((track) => track.stop());
         return;
@@ -479,7 +507,7 @@ export function createRecorder({
           result = null;
           clip = URL.createObjectURL(blob);
           reviewPicker();
-          sayStatus("录好了。可以回听这一遍。");
+          sayStatus("");
           void analyze(blob, slowMode);
         } else {
           captureError("没有收到录音，请再试一次。");
