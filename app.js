@@ -3,13 +3,13 @@ import { proposalLines, validProposal } from "./trip-questions.js";
 import { chapterTalks } from "./chapter-talk-data.js?v=20";
 import { createChapterBook } from "./chapter-talk-book.js?v=21";
 import { weeklyTrips, tripByChapter, weekURL } from "./weekly-trips.js?v=19";
-import { createTalk, validTalk, talkLink } from "./talk-view.js?v=21";
+import { createTalk, validTalk, talkLink } from "./talk-view.js?v=22";
 import {
   chapterIds,
   chapterOf,
   dailyChapter,
   routeView,
-} from "./chapter-path.js?v=21";
+} from "./chapter-path.js?v=22";
 import {
   createCounter,
   counterLessonBlock,
@@ -332,7 +332,7 @@ function chapterTalkSetup(id, review) {
 function assignedURL(id, review = false) {
   return "#practice/" + (review ? "chapter-review" : "chapter-talk") + "/" + id;
 }
-const talk = createTalk({ main, esc, speak, stopAudio });
+const talk = createTalk({ main, esc, speak, stopAudio, ic });
 const mic = createRecorder({
   onRecordedClose: (action) => {
     if (action === "station-repeat" && location.hash === "#practice/platform")
@@ -393,7 +393,7 @@ function silence() {
   const btn = main.querySelector('[data-action="sequence"]');
   if (btn) btn.innerHTML = ic("play") + " 连续播放";
 }
-function soundButton(text, label = "播放日语", reading = "", learner = false) {
+function soundButton(text, label = "播放日语", reading = "", learner = false, caption = "") {
   return (
     '<button type="button" class="sound" data-action="sound" data-text="' +
     esc(text) +
@@ -402,11 +402,11 @@ function soundButton(text, label = "播放日语", reading = "", learner = false
     '" data-voice="' +
     (learner ? "learner" : "narrator") +
     '" aria-label="' +
-    esc(label) +
+    esc(caption ? caption + "：" + text : label) +
     '" title="' +
     esc(label) +
     '">' +
-    ic("volume") +
+    ic("volume") + esc(caption) +
     "</button>"
   );
 }
@@ -611,7 +611,7 @@ function starButton(key) {
     "</button>"
   );
 }
-function row(item, key, dialogue = false) {
+function row(item, key, dialogue = false, opening = false) {
   const reading = [item.kana !== item.jp ? item.kana : "", item.romaji]
     .filter(Boolean)
     .map(esc)
@@ -620,7 +620,7 @@ function row(item, key, dialogue = false) {
     state.readings && reading ? '<p class="reading">' + reading + "</p>" : "";
   return (
     '<div class="' +
-    (dialogue ? "line-row" : "example") +
+    (dialogue ? "line-row" : opening ? "example opening-example" : "example") +
     '"><div>' +
     (dialogue ? '<div class="speaker">' + esc(item.who) + "</div>" : "") +
     (item.source
@@ -643,13 +643,14 @@ function row(item, key, dialogue = false) {
       "播放「" + item.jp + "」",
       item.kana,
       dialogue && item.who.startsWith("你"),
+      opening ? "听示范" : "",
     ) +
     recordButton({
       jp: item.jp,
       kana: item.kana,
       zh: item.zh,
       learner: dialogue && item.who.startsWith("你"),
-      compact: true,
+      compact: !opening,
     }) +
     starButton(key) +
     "</div></div>"
@@ -942,16 +943,14 @@ function readerStage(l) {
   let content = "";
   if (n < l.steps.length) {
     const part = l.steps[n];
+    const [first, ...rest] = part.examples;
+    const key = l.id + ".s" + n + ".";
     content =
-      "<h2>" +
-      esc(part.title) +
-      '</h2><p class="body-text">' +
-      esc(part.body) +
-      "</p>" +
+      "<h2>" + esc(part.title) + "</h2>" +
+      (first ? row(first, key + "0", false, true) : "") +
       controls() +
-      part.examples
-        .map((item, e) => row(item, l.id + ".s" + n + "." + e))
-        .join("");
+      '<p class="body-text">' + esc(part.body) + "</p>" +
+      rest.map((item, i) => row(item, key + (i + 1))).join("");
     content += counterLessonBlock(l.id, n, soundButton);
     if (part.examples.some((x) => x.source))
       content +=
@@ -1050,53 +1049,34 @@ function readerStage(l) {
   );
 }
 function lessonView(l) {
-  const t = tracks.find((t) => t.id === l.track);
-  const review = chapterBook.reviewMinutes(),
-    budget = dayBudget(l, review);
-  return (
-    '<div class="inner">' +
-    crumb(t.name, "#courses/" + t.id, "课程") +
-    '<header class="reader-header"><a class="text-link" href="#chapters">每日章节 · 第 ' +
-    chapterOf(l.id) +
-    " / " +
-    chapterIds.length +
-    " 章</a><h1>" +
-    esc(l.title) +
-    '</h1><p class="lead">' +
-    esc(l.goal) +
-    '</p><div class="meta"><span lang="ja">' +
-    esc(l.jpTitle) +
-    "</span><span>约 " +
-    budget.minutes +
-    " 分钟（含开口复习 " +
-    review +
-    " 分钟、" +
-    (tripByChapter.has(l.id) ? "本周小旅行 6 分钟）" : "章末接话 3 分钟）") +
-    "</span>" +
-    (state.done.includes(l.id)
-      ? '<span class="complete">' + ic("check") + " 已完成</span>"
-      : "") +
-    '</div></header><div class="reader-grid"><aside class="step-nav" aria-label="本课步骤">' +
-    stageTitles(l)
-      .map(
-        (t, i) =>
-          '<button data-action="stage" data-index="' +
-          i +
-          '" ' +
-          (stageIndex === i ? 'aria-current="step"' : "") +
-          "><span>" +
-          String(i + 1).padStart(2, "0") +
-          "</span>" +
-          esc(t) +
-          " · " +
-          (budget.stages[i] ? budget.stages[i] + " 分钟" : "今天免练") +
-          "</button>",
-      )
-      .join("") +
-    '</aside><section class="stage" id="stage" tabindex="-1">' +
-    readerStage(l) +
-    "</section></div></div>"
-  );
+  const track = tracks.find((t) => t.id === l.track);
+  const review = chapterBook.reviewMinutes();
+  const budget = dayBudget(l, review);
+  const steps = stageTitles(l).map((title, i) => ({
+    title: esc(title),
+    number: String(i + 1).padStart(2, "0"),
+    time: budget.stages[i] ? budget.stages[i] + " 分钟" : "今天免练",
+  }));
+  const stepsList = steps.map((step, i) =>
+    `<button data-action="stage" data-index="${i}" ${stageIndex === i ? 'aria-current="step"' : ""}>
+      <span class="step-number">${step.number}</span><span>${step.title}<small>${step.time}</small></span>
+    </button>`
+  ).join("");
+  const options = steps.map((step, i) =>
+    `<option value="${i}" ${stageIndex === i ? "selected" : ""}>${step.number}　${step.title} · ${step.time}</option>`
+  ).join("");
+  return `<div class="inner lesson-reader">
+    <header class="reader-header">
+      <div class="crumb"><a href="#courses/${track.id}">${esc(track.name)}</a>${ic("chevron")}<a href="#chapters">每日章节 · 第 ${chapterOf(l.id)} / ${chapterIds.length} 章</a></div>
+      <div class="lesson-title"><h1>${esc(l.title)}</h1><span lang="ja">${esc(l.jpTitle)}</span></div>
+      <p class="lead">${esc(l.goal)}</p>
+      <div class="lesson-timing"><strong>约 ${budget.minutes} 分钟</strong><span>含开口复习 ${review} 分钟、${tripByChapter.has(l.id) ? "本周小旅行 6 分钟" : "章末接话 3 分钟"}</span>${state.done.includes(l.id) ? '<span class="complete">' + ic("check") + ' 已完成</span>' : ""}</div>
+    </header>
+    <div class="reader-grid">
+      <aside class="step-nav" aria-label="本课步骤"><p>本课步骤</p>${stepsList}</aside>
+      <label class="step-picker"><span id="step-picker-label">本课步骤</span><select aria-labelledby="step-picker-label" data-lesson-step>${options}</select>${ic("chevron")}</label>
+      <section class="stage" id="stage" tabindex="-1">${readerStage(l)}</section>
+    </div></div>`;
 }
 function kanaDetail() {
   const item = allKana.find((k) => k.hira === session.kana),
@@ -1687,10 +1667,6 @@ function go() {
     "页面未找到";
   document.title = title + " · 日和手帖";
   if (sameLesson) {
-    const step = main.querySelector('[aria-current="step"]');
-    if (step && innerWidth <= 650)
-      step.parentElement.scrollLeft =
-        step.offsetLeft - step.parentElement.offsetLeft - 12;
     main.querySelector("#stage")?.focus({ preventScroll: true });
   } else {
     main.focus({ preventScroll: true });
@@ -1750,6 +1726,8 @@ main.addEventListener("change", (e) => {
     contrastById.has(e.target.value)
   )
     location.hash = contrastURL(e.target.value);
+  if (e.target.matches("[data-lesson-step]") && currentLesson)
+    location.hash = lessonURL(currentLesson.id, Number(e.target.value));
   if (e.target.matches("[data-guide-select]")) changeGuideRow(e.target.value);
 });
 main.addEventListener("submit", (e) => {

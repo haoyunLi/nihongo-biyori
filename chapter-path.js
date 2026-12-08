@@ -63,11 +63,11 @@ export function routeView(ctx, state, day, due = 0, tripState) {
     ${units
       .map(
         (u) =>
-          `<section class="chapter-unit"><h2>${u.title}</h2><p>${u.skill}</p><ol start="${chapterOf(u.ids[0])}">${u.ids
+          `<section class="chapter-unit"><header><h2>${u.title}</h2><p>${u.skill}</p></header><ol start="${chapterOf(u.ids[0])}">${u.ids
             .map((id) => {
               const l = ctx.get(id),
                 finished = state.done.includes(id);
-              return `<li class="${finished ? "learned" : id === next ? "up-next" : ""}"><a href="${anchor(id)}"><span>${l.title}</span><small>${finished ? "✓ 已完成" : id === next ? "接着学" : l.minutes + " 分钟"}</small></a></li>`;
+              return `<li class="${finished ? "learned" : id === next ? "up-next" : ""}"><a ${id === next ? 'aria-current="step"' : ""} href="${anchor(id)}"><span>${l.title}</span><small>${finished ? "✓ 已完成" : id === next ? "接着学" : l.minutes + " 分钟"}</small></a></li>`;
             })
             .join(
               "",
