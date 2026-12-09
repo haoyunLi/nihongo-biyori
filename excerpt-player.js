@@ -1,7 +1,7 @@
 import { excerptWindow, excerptWave } from "./rhythm-excerpt.js?v=8";
 
 export function createExcerptPlayer(
-  host,
+  { excerpt: host, selectBeat, latest, whole },
   units,
   samples,
   preferences,
@@ -14,12 +14,12 @@ export function createExcerptPlayer(
     <p class="excerpt-hint" data-hint hidden></p>
     <div class="excerpt-order"><span data-voice="reference">示范</span> → <span data-middle hidden><span data-voice="previous">上一遍</span> → </span><span data-voice="take">我的录音</span></div>
     <div class="excerpt-transport"><button class="tool" type="button" data-excerpt-play>听片段对比</button><button class="btn primary" type="button" data-rec="capture-part">只重读这段</button></div>
+    <p class="part-status" role="status" data-part-status hidden></p><span class="record-time" aria-hidden="true" data-part-time></span>
     <div class="excerpt-settings">
       <label>试听范围<select data-scope><option value="context">前后各带两拍</option><option value="beat">只听选中拍</option></select></label>
       <label>播放速度<select data-rate><option value="1">原速 1×</option><option value=".75">慢放 0.75×</option></select></label>
       <label class="excerpt-loop"><input type="checkbox" data-loop>循环听</label>
     </div>
-    <p class="part-status" role="status" data-part-status hidden></p><span class="record-time" aria-hidden="true" data-part-time></span><p class="part-comparison" data-part-comparison hidden></p>
     <p class="excerpt-error" role="status" data-error hidden></p>`;
   host.setAttribute("aria-label", "片段对照");
   host.setAttribute("aria-live", "off");
@@ -36,8 +36,13 @@ export function createExcerptPlayer(
   loop.checked = preferences.loop;
   const history = new Map();
   const partButton = el('[data-rec="capture-part"]'),
-    captureStatus = el("[data-part-status]"),
-    comparison = el("[data-part-comparison]");
+    captureStatus = el("[data-part-status]");
+  const original = document.createElement("details");
+  const summary = document.createElement("summary");
+  summary.textContent = "回看整句录音的拍长和建议";
+  original.append(summary);
+  retryButton.after(original);
+  original.hidden = true;
   let attempts = [],
     key,
     selected = null,
@@ -137,8 +142,18 @@ export function createExcerptPlayer(
       ? "这一遍"
       : "我的录音";
     button.textContent = attempts.length ? "连听三遍" : "听片段对比";
-    comparison.hidden = !attempts.length;
-    if (!attempts.length) return;
+    latest.hidden = !attempts.length;
+    latest.replaceChildren();
+    original.hidden = !attempts.length;
+    original.open = false;
+    if (!attempts.length) {
+      latest.after(whole);
+      return;
+    }
+    original.append(whole);
+    const headline = document.createElement("h3");
+    headline.lang = "zh-CN";
+    latest.append(headline);
     const focus = units[selected],
       match = (a) => a?.units?.find((u) => u.first === focus.first);
     const current = attempts.at(-1);
@@ -150,9 +165,11 @@ export function createExcerptPlayer(
         noise: "这遍背景声较强，换个安静的位置再试。",
         closure: "单听「っ」很难量出停顿。带上前后拍再练，会更容易听清。",
       };
-      comparison.textContent =
-        guidance[current.reason] ||
+      headline.textContent = "这遍暂时无法比较拍长";
+      const advice = document.createElement("p");
+      advice.textContent = guidance[current.reason] ||
         "有一遍的目标拍边界不够清楚，可以连听三遍，凭听感比较。";
+      latest.append(advice);
       return;
     }
     const difference =
@@ -160,22 +177,28 @@ export function createExcerptPlayer(
       Math.abs(now.userMs - focus.refMs);
     const direction =
       difference > 30
-        ? "这遍的拍长更接近示范。"
+        ? "这遍更接近示范了"
         : difference < -30
-          ? "这遍和示范的时长差更大，可以再听一次。"
-          : "两遍与示范的时长差别相近。";
-    const ms = (n) => Math.round(n / 10) * 10;
-    comparison.textContent =
-      "「" +
-      focus.labels.join("・") +
-      "」按原速估计，示范约 " +
-      ms(focus.refMs) +
-      "、上一遍 " +
-      ms(previous.userMs) +
-      "、这一遍 " +
-      ms(now.userMs) +
-      " 毫秒。" +
-      direction;
+          ? "这遍与示范的差距变大了"
+          : "两遍与示范的差距相近";
+    headline.textContent = direction;
+    const label = document.createElement("p");
+    label.textContent = "「" + focus.labels.join("・") + "」拍长估计 · 原速";
+    const times = document.createElement("dl");
+    for (const [title, value] of [
+      ["示范", focus.refMs],
+      ["上一遍", previous.userMs],
+      ["这一遍", now.userMs],
+    ]) {
+      const item = document.createElement("div");
+      const name = document.createElement("dt");
+      const length = document.createElement("dd");
+      name.textContent = title;
+      length.textContent = Math.round(value / 10) * 10 + " 毫秒";
+      item.append(name, length);
+      times.append(item);
+    }
+    latest.append(label, times);
   }
   function selection() {
     if (selected === null) return null;
@@ -198,6 +221,7 @@ export function createExcerptPlayer(
     partButton.textContent = recording ? "结束片段录音" : "只重读这段";
     button.disabled = scope.disabled = rate.disabled = loop.disabled = busy;
     captureStatus.hidden = !part || !busy;
+    el(".excerpt-settings").hidden = Boolean(part && busy);
     if (part && busy) {
       error.hidden = true;
       const text =
@@ -214,7 +238,8 @@ export function createExcerptPlayer(
     if (!next) return false;
     discard();
     selected = index;
-    onSelect?.(index);
+    selectBeat(index);
+    onSelect?.(units[index].first);
     range = next;
     key = range.from + "-" + range.to;
     showAttempts();
@@ -265,7 +290,12 @@ export function createExcerptPlayer(
       if (index !== selected && !display(index)) return;
       if (selected === null) return;
       if (autoplay) play();
-      if (focus) button.focus({ preventScroll: true });
+      if (focus) {
+        button.focus({ preventScroll: true });
+        host.scrollIntoView({ block: "nearest", behavior: "instant" });
+      } else if (autoplay) {
+        el(".excerpt-transport").scrollIntoView({ block: "nearest", behavior: "instant" });
+      }
     },
     selection,
     captureState,
@@ -278,6 +308,7 @@ export function createExcerptPlayer(
       discard();
       history.set(key, [...attempts.slice(-1), attempt]);
       showAttempts();
+      latest.scrollIntoView({ block: "start", behavior: "instant" });
       play(true);
     },
     stop,

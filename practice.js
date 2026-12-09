@@ -44,7 +44,7 @@ export function createPractice(ctx) {
       )
       .join("");
   }
-  function entry() {
+  function entry(speakingDue) {
     const { round, pending, plan } = snap();
     let note = "今天没有到期卡";
     if (round.ids.length)
@@ -63,6 +63,24 @@ export function createPractice(ctx) {
           (id) => round.first[id] === "again" && !round.retry[id],
         ).length +
         " 张";
+    if (speakingDue !== undefined) {
+      const started = Object.keys(round.first).length > 0;
+      const firstRound = round.warmup && round.ids.length === 5 && pending && !started;
+      const cards = pending ? (started ? "继续复习卡片" : "开始复习卡片") : "查看复习安排";
+      const title = speakingDue ? "先练上次卡住的句子" : firstRound ? "用五个元音热身" : "今日复习";
+      const progress = speakingDue
+        ? `今天换个问法，再试着接上 ${speakingDue} 句。`
+        : firstRound ? `共 ${round.ids.length} 张卡，先回想，再听示范。` : note;
+      const main = speakingDue
+        ? `<a class="btn primary" href="#practice/chapter-review/notebook">开始今日复练 · ${speakingDue} 句</a>`
+        : `<a class="btn ${pending ? "primary" : ""}" href="#practice/daily">${cards}</a>`;
+      return `<section class="review-today">
+        <div><h2>${title}</h2><p>${progress}</p></div>${main}
+        <div class="review-links">${speakingDue ? `<a href="#practice/daily">${cards}</a>` : ""}
+          <a href="#practice/sounds">相近音听辨</a><a href="#practice">进入练习室</a>
+        </div>
+      </section>`;
+    }
     return `<div class="practice-entry"><div><h2>练习室</h2><p>${note} · 自己回想，再听示范</p></div><div class="actions"><a class="btn" href="#practice/daily">今日复习</a><a class="btn" href="#practice/sounds">相近音听辨</a><a class="btn" href="#practice">进入练习室</a></div></div>`;
   }
   function hub() {

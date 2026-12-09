@@ -37,8 +37,8 @@ function instruction(unit, short, single) {
       : "把「ん」轻轻哼过一拍就收住，别在鼻音后拖出另一拍。";
   if (unit.labels.length > 1)
     return short
-      ? "一边轻点一边连读这几拍。保持同一个元音，让声音一直延续到最后一下再换音。"
-      : "这几拍共用一个元音。手指点到最后一下就准备换音，把拖长的尾巴收回来。";
+      ? "手指轻点这几拍，元音一直拖到最后一下再换音。"
+      : "这几拍共用一个元音。手指点完最后一下就换音，别拖尾音。";
   if (unit.labels[0].length > 1)
     return short
       ? "把大假名和小假名合在一次点拍里读。给整个音留足一拍，再接下一音。"
@@ -98,10 +98,15 @@ export function renderFeedback(parent, result, last) {
     comparison(parent, last, result);
     return;
   }
+  const latest = append(parent, "section", "", "part-comparison");
+  latest.setAttribute("data-part-comparison", "");
+  latest.setAttribute("role", "status");
+  latest.hidden = true;
+  const whole = append(parent, "div", "", "whole-result");
   const unit = result.units[result.target];
-  append(parent, "h3", unit ? "点一拍，听对比" : "这遍的节奏");
+  append(whole, "h3", unit ? "点一拍，听对比" : "这遍的节奏");
   if (unit) {
-    const choices = append(parent, "div", "", "beat-choices");
+    const choices = append(whole, "div", "", "beat-choices");
     choices.setAttribute("role", "group");
     choices.setAttribute("aria-label", "可能偏短或偏长的拍");
     for (const index of [...result.flagged].sort((a, b) => a - b)) {
@@ -114,7 +119,7 @@ export function renderFeedback(parent, result, last) {
     }
   } else {
     append(
-      parent,
+      whole,
       "p",
       result.single
         ? "这一段没有明显的总时长差"
@@ -122,15 +127,15 @@ export function renderFeedback(parent, result, last) {
     );
     if (!result.single && (result.tempo > 1.32 || result.tempo < 0.75))
       append(
-        parent,
+        whole,
         "p",
         result.tempo > 1
           ? "你这遍整体读得慢一些，各拍之间的比例也可以这样练。"
           : "你这遍整体读得快一些，可以再听示范，留意每一拍是否清楚。",
       );
   }
-  const guidance = append(parent, "p", "", "beat-advice");
-  const estimate = append(parent, "p", "", "rhythm-estimate");
+  const guidance = append(whole, "p", "", "beat-advice");
+  const estimate = append(whole, "p", "", "rhythm-estimate");
   function selectBeat(index) {
     const u = result.units[index];
     for (const button of parent.querySelectorAll(".beat-choices button"))
@@ -138,13 +143,15 @@ export function renderFeedback(parent, result, last) {
     guidance.textContent = result.flagged.includes(index)
       ? instruction(u, u.ratio < 1, result.single)
       : "";
-    estimate.textContent = `${name(u)} · 这遍约 ${ms(u.userMs)}，${result.single ? "示范" : "按本遍语速折算的示范"}约 ${ms(u.expectedMs)}。`;
+    const prefix = result.flagged.includes(index) ? "" : name(u) + " · ";
+    const reference = result.single ? "示范" : "示范按你的语速折算";
+    estimate.textContent = `${prefix}整句中约 ${ms(u.userMs)}，${reference}约 ${ms(u.expectedMs)}。`;
   }
-  comparison(parent, last, result);
+  comparison(whole, last, result);
   const excerpt = append(parent, "section", "", "beat-excerpt");
   excerpt.hidden = true;
   const details = append(parent, "details");
-  append(details, "summary", "查看各拍的估计时长");
+  append(details, "summary", "查看整句各拍时长");
   append(
     details,
     "p",
@@ -156,7 +163,7 @@ export function renderFeedback(parent, result, last) {
     append(details, "p", "长元音连在一起，按整组比较拍长。");
   const table = append(details, "table"),
     head = append(append(table, "thead"), "tr");
-  for (const label of ["拍", "这遍", "示范参考"])
+  for (const label of ["拍", "整句录音", "示范参考"])
     append(head, "th", label).scope = "col";
   const body = append(table, "tbody");
   for (const [index, u] of result.units.entries()) {
@@ -171,5 +178,5 @@ export function renderFeedback(parent, result, last) {
       append(row, "td", ms(u.expectedMs));
     } else append(row, "td", "边界不清楚").colSpan = 2;
   }
-  return { excerpt, selectBeat };
+  return { excerpt, selectBeat, latest, whole };
 }

@@ -862,8 +862,88 @@ footer > div {
   min-height: 70px;
   font-size: 20px;
 }
+.review-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+}
+.review-heading span,
+.review-local,
+.review-today p,
+.review-links {
+  color: var(--muted);
+  font-size: 14px;
+}
+.review-local { margin-top: 16px; }
+.review-today {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 12px 20px;
+  align-items: center;
+  margin: 20px 0;
+  padding: 20px 24px 8px;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-inline-start: var(--bookmark);
+  border-radius: 4px;
+}
+.review-today h2 {
+  font-size: clamp(22px, 2.4vw, 28px);
+  margin-bottom: 4px;
+}
+.review-links {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+  border-top: 1px solid var(--rule);
+}
+.review-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-underline-offset: 4px;
+}
 .review-tabs {
-  margin: 18px 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin: 16px 0;
+  border-bottom: 1px solid var(--line);
+}
+.review-tabs button {
+  min-height: 48px;
+  padding: 8px 0;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  color: var(--muted);
+  font-size: clamp(14px, 3.8vw, 16px);
+  font-variant-numeric: tabular-nums;
+}
+.review-tabs button[aria-pressed="true"] {
+  color: var(--red-deep);
+  font-weight: 600;
+  border-bottom-color: var(--red);
+}
+.review-links a:hover,
+.review-tabs button:hover {
+  color: var(--red);
+}
+.review-page .empty,
+.review-page .review-card {
+  margin: 0;
+}
+@media (max-width: 650px) {
+  .review-today {
+    grid-template-columns: 1fr;
+    padding: 16px 16px 4px;
+    margin: 16px 0;
+  }
+  .review-today .btn { min-height: 44px; }
+  .review-links { gap: 0 12px; }
 }
 .review-card .actions {
   margin-top: 12px;
@@ -1078,11 +1158,17 @@ footer > div {
     align-items: center;
     gap: 12px;
     position: relative;
-    padding-inline-start: 12px;
+    padding-inline: 12px 24px;
+    min-height: 44px;
     border-inline-start: var(--bookmark);
     border-bottom: 1px solid var(--rule);
     background: var(--paper);
     min-width: 0;
+  }
+  .step-picker .step-position {
+    color: var(--red-deep);
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
   }
   .step-picker:focus-within {
     outline: 2px solid var(--sage);
@@ -1095,16 +1181,12 @@ footer > div {
     flex: none;
   }
   .step-picker select {
-    appearance: none;
-    min-width: 0;
-    flex: 1;
-    min-height: 44px;
-    padding: 4px 24px 4px 0;
-    border: 0;
-    background: transparent;
-    font-size: 14px;
-    color: var(--red-deep);
-    text-overflow: ellipsis;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    font-size: 16px;
   }
   .step-picker .icon {
     position: absolute;
@@ -1998,11 +2080,33 @@ footer > div {
   text-underline-offset: 4px;
 }
 .rhythm-focus { background: var(--light); }
-.rhythm-change,
-.part-comparison {
+.rhythm-change {
   border-inline-start: 2px solid var(--sage);
   padding-inline-start: 8px;
 }
+.part-comparison {
+  border-inline-start: var(--bookmark);
+  padding-inline-start: 12px;
+}
+.part-comparison h3 { margin: 0; }
+.part-comparison p {
+  margin: 4px 0 8px;
+  color: var(--muted);
+}
+.part-comparison dl {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.part-comparison dt { color: var(--muted); }
+.part-comparison dd {
+  margin: 0;
+  font-size: clamp(15px, 4.2vw, 18px);
+  font-weight: 600;
+}
+.part-comparison dl > div:last-child dd { color: var(--red-deep); }
 .beat-excerpt {
   border: 1px solid var(--rule);
   border-radius: 4px;
@@ -2430,8 +2534,7 @@ footer > div {
 .talk-round .actions {
   gap: 4px 12px;
 }
-.talk-round .actions .tool,
-.talk-initiative .tool {
+.talk-round .actions .tool {
   min-height: 44px;
   padding: 4px 0;
   border: none;
@@ -2442,8 +2545,8 @@ footer > div {
   text-underline-offset: 4px;
   font-weight: 500;
 }
-.talk-round .actions .tool:hover,
-.talk-initiative .tool:hover {
+.talk-round .actions [data-action="talk-initiate"],
+.talk-round .actions .tool:hover {
   color: var(--red-deep);
   text-decoration-color: currentColor;
 }
@@ -2526,9 +2629,20 @@ footer > div {
 .trip-optional summary { color:var(--sage); }
 @media(max-width:480px){ .trip-card{flex-direction:column;align-items:flex-start;gap:.4rem} }
 
-.talk-initiative {display:flex;flex-wrap:wrap;gap:.45rem 1rem;align-items:center;padding:.65rem .8rem;border-inline-start:3px solid var(--line);margin:.6rem 0}
-.talk-initiative p {flex:1 1 16rem;margin:0}
-
+.lesson-title h1,
+.stage h2,
+.talk-page h1,
+.talk-round h2,
+.review-page h2,
+.rhythm-feedback h3 {
+  text-wrap: balance;
+  line-break: strict;
+}
+.lesson-title h1,
+.talk-page h1,
+.review-page h1 {
+  letter-spacing: -0.02em;
+}
 /* The opening example is the listening and speaking surface for each lesson step. */
 .opening-example {
   display: grid;
@@ -2640,13 +2754,16 @@ footer > div {
   .opening-example {
     padding: 16px;
   }
+  .talk-page:has(.talk-round) h1 {
+    font-size: clamp(24px, 7.4vw, 32px);
+  }
   .talk-page .talk-round {
     grid-template-columns: minmax(0, 1fr);
-    margin-top: 16px;
+    margin-top: 12px;
   }
   .talk-prompt,
   .talk-response {
-    padding: 16px;
+    padding: 12px 16px;
   }
   .talk-response {
     border-inline-start: 0;
@@ -2657,5 +2774,51 @@ footer > div {
   }
   .talk-response h3 {
     font-size: 20px;
+    margin-bottom: 8px;
   }
+  .trip-setting {
+    margin: 4px 0;
+    line-height: 1.6;
+  }
+  .talk-page:has(.talk-round) .trip-stops {
+    margin: 8px 0;
+    gap: 4px 12px;
+  }
+  .talk-round .actions { gap: 0 12px; }
+}
+
+@media (max-width: 380px) {
+  .lesson-reader .stage h2 { font-size: 22px; }
+  .opening-example { padding: 12px; }
+  .opening-example .mini-actions { gap: 4px; }
+  .opening-example .sound,
+  .opening-example .record-link { padding-inline: 12px; }
+  .reader-grid {
+    margin-top: 12px;
+    gap: 12px;
+  }
+  .lesson-reader .reader-header .lead {
+    margin: 4px 0;
+    line-height: 1.6;
+  }
+  .lesson-reader .lesson-title h1 { font-size: 28px; }
+  .talk-prompt, .talk-response { padding: 8px 12px; }
+  .talk-round .actions { gap: 0 8px; }
+  .talk-round .actions .tool { font-size: 14px; }
+  .talk-prompt h2 { font-size: 22px; }
+  .talk-prompt .small-label { margin-bottom: 0; }
+}
+@media (max-width: 350px) {
+  .review-tabs button { font-size: 13px; }
+  .talk-round .talk-listen { justify-content: space-between; }
+  .talk-listen .tool { gap: 4px; }
+  .record-panel[data-has-take] .reference-line {
+    margin-top: 8px;
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 0 8px;
+  }
+  .record-panel[data-has-take] .reference-line p { margin: 0; }
+  .excerpt-transport button { padding-inline: 8px; }
 }

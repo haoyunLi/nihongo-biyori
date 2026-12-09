@@ -3,7 +3,7 @@ import { proposalLines, validProposal } from "./trip-questions.js";
 import { chapterTalks } from "./chapter-talk-data.js?v=20";
 import { createChapterBook } from "./chapter-talk-book.js?v=21";
 import { weeklyTrips, tripByChapter, weekURL } from "./weekly-trips.js?v=19";
-import { createTalk, validTalk, talkLink } from "./talk-view.js?v=22";
+import { createTalk, validTalk, talkLink } from "./talk-view.js?v=24";
 import {
   chapterIds,
   chapterOf,
@@ -24,7 +24,7 @@ import {
   activityTitles,
   createListening,
 } from "./listening-activities.js?v=10";
-import { createRecorder, recordingButton } from "./recording.js?v=23";
+import { createRecorder, recordingButton } from "./recording.js?v=24";
 import { contrastById } from "./contrast-data.js";
 import {
   contrastView,
@@ -34,7 +34,7 @@ import {
   leaveContrast,
 } from "./contrast-view.js?v=20";
 import { lessons, references } from "./lessons.js?v=20";
-import { createPractice } from "./practice.js?v=20";
+import { createPractice } from "./practice.js?v=24";
 import { sceneById } from "./scenes.js";
 import { kanaRows, kanaNotes, extraKana } from "./kana.js";
 import { strokes } from "./strokes.js?v=3";
@@ -1074,7 +1074,7 @@ function lessonView(l) {
     </header>
     <div class="reader-grid">
       <aside class="step-nav" aria-label="本课步骤"><p>本课步骤</p>${stepsList}</aside>
-      <label class="step-picker"><span id="step-picker-label">本课步骤</span><select aria-labelledby="step-picker-label" data-lesson-step>${options}</select>${ic("chevron")}</label>
+      <label class="step-picker"><span id="step-picker-label">本课步骤</span><span class="step-position" aria-hidden="true">第 ${stageIndex + 1} / ${steps.length} 步 · ${steps[stageIndex].time}</span><select aria-labelledby="step-picker-label" data-lesson-step>${options}</select>${ic("chevron")}</label>
       <section class="stage" id="stage" tabindex="-1">${readerStage(l)}</section>
     </div></div>`;
 }
@@ -1384,12 +1384,10 @@ function pager(count) {
         (session.reviewIndex === count - 1 ? "disabled" : "") +
         ">下一张</button></div>";
 }
-function speakingPanel(pending) {
+function speakingPanel(pending, ready) {
   if (!pending.length) return '<section class="panel empty"><h2>目前没有待复练的口语句子</h2><p>章末接话和每周实战中卡住、看过提示或跳过的句子，会在这里按天安排。</p><a class="text-link" href="#chapters">回每日章节</a></section>';
   const day = localDay();
-  const ready = new Set(chapterBook.due(day).map(t => t.id));
   return '<section class="panel"><h2>下次开口练什么</h2>' +
-    (ready.size ? `<p><a class="btn primary" href="#practice/chapter-review/notebook">开始今日复练 · ${ready.size} 句</a></p>` : '') +
     '<ul class="talk-misses">' + pending.map(({ key, record }) => {
       const t = assignedEntry(key), choice = t.choices?.[record.choice];
       const target = validProposal(record.proposal)
@@ -1404,14 +1402,13 @@ function speakingPanel(pending) {
 }
 function reviewView() {
   const pending = chapterBook.pendingReviews();
+  const ready = new Set(chapterBook.due().map((turn) => turn.id));
+  const completed = state.done.filter((id) => lessonById.has(id)).length;
   return (
-    '<div class="inner narrow"><h1>复习手帖</h1><p class="lead">在这里复习收藏的表达、答错的题和开口时卡住的句子。学习记录保存在当前浏览器。</p><p class="meta">课程进度 ' +
-    state.done.filter((id) => lessonById.has(id)).length +
-    " / " +
-    lessons.length +
-    "</p>" +
-    (session.reviewTab === "saved" ? practice.entry() : "") +
-    '<div class="toolbar review-tabs">' +
+    `<div class="inner narrow review-page">
+      <header class="review-heading"><h1>复习手帖</h1><span>已学 ${completed} / ${lessons.length} 章</span></header>
+      ${practice.entry(ready.size)}
+      <div class="review-tabs" role="group" aria-label="复习内容">` +
     [
       ["saved", "收藏表达", state.saved.filter((k) => examples.has(k)).length],
       ["mistakes", "错题本", state.mistakes.filter(validMistake).length],
@@ -1423,18 +1420,12 @@ function reviewView() {
           k +
           '" aria-pressed="' +
           (session.reviewTab === k) +
-          '" class="tool ' +
-          (session.reviewTab === k ? "active" : "") +
-          '">' +
-          label +
-          "（" +
-          count +
-          "）</button>",
+          '">' + label + ' <span>' + count + '</span></button>',
       )
       .join("") +
     '</div><div id="review-panel">' +
-    (session.reviewTab === "speaking" ? speakingPanel(pending) : reviewPanel()) +
-    "</div></div>"
+    (session.reviewTab === "speaking" ? speakingPanel(pending, ready) : reviewPanel()) +
+    '</div><p class="review-local">学习记录保存在当前浏览器。</p></div>'
   );
 }
 function about() {
@@ -2002,7 +1993,7 @@ function refreshChapterDay() {
             chapterBook.due().length,
             chapterBook.tripState,
           );
-  if (route === "review" && session.reviewTab === "speaking") rerenderReview();
+  if (route === "review") rerenderReview();
   if (route === "lesson" && currentLesson && chapterBook.due().length)
     location.replace(assignedURL(currentLesson.id, true));
 }

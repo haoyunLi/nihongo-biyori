@@ -8,8 +8,8 @@ import {
 } from "./recall.js?v=20";
 import { moraLabels } from "./mora-groups.js";
 import { createTimingSession } from "./rhythm-client.js?v=23";
-import { renderFeedback } from "./rhythm-feedback.js?v=23";
-import { createExcerptPlayer } from "./excerpt-player.js?v=23";
+import { renderFeedback } from "./rhythm-feedback.js?v=24";
+import { createExcerptPlayer } from "./excerpt-player.js?v=24";
 
 // Only a user gesture inside the open panel starts microphone capture.
 const micIcon =
@@ -349,7 +349,7 @@ export function createRecorder({
     const view = renderFeedback(feedback, result, previousResult);
     if (view && timing.samples) {
       excerpt = createExcerptPlayer(
-        view.excerpt,
+        view,
         result.units,
         timing.samples,
         excerptPreferences,
@@ -359,10 +359,7 @@ export function createRecorder({
           sayStatus("");
         },
         retry,
-        (index) => {
-          view.selectBeat(index);
-          syncBeat(result.units[index].first);
-        },
+        syncBeat,
       );
       const practiced =
         target.focusFirst !== "" && target.focusFirst !== undefined
